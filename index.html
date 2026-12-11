@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Scanner — Tendance 5B</title>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#231f20;--rust:#7a3b35;--soft:#f4efe9;--mute:#6e6864;--ok:#1f7a45;--okbg:#e3f4ea;--bad:#b3261e;--badbg:#fce8e6}
+*{box-sizing:border-box}
+body{margin:0;background:var(--soft);color:var(--ink);font:16px/1.5 Poppins,system-ui,sans-serif;padding:max(16px,env(safe-area-inset-top)) 16px max(16px,env(safe-area-inset-bottom))}
+.in{max-width:480px;margin:0 auto}
+.logo{width:170px;display:block;margin:4px auto 2px}
+h1{font-size:12px;font-weight:500;letter-spacing:.3em;text-transform:uppercase;color:var(--rust);text-align:center;margin:0 0 14px}
+.cam{position:relative;border-radius:16px;overflow:hidden;background:#000;aspect-ratio:3/4}
+.cam video{width:100%;height:100%;object-fit:cover;display:block}
+.cam .frame{position:absolute;inset:20% 14%;border:3px solid #fff;border-radius:18px;box-shadow:0 0 0 999px rgba(0,0,0,.35);transition:border-color .2s}
+.cam.hit .frame{border-color:#5fd08f}
+.cam .start{position:absolute;inset:0;display:none;place-items:center;text-align:center;color:#fff;padding:24px}
+.cam.off .start{display:grid}.cam.off .frame{display:none}
+button{font:inherit;font-size:16px;min-height:48px;padding:10px 18px;border-radius:12px;border:1px solid #d9d0c7;background:#fff;color:var(--ink);font-weight:600;cursor:pointer}
+button.main{background:var(--rust);border-color:var(--rust);color:#fff;font-size:18px;min-height:56px;width:100%}
+#msg{margin:12px 0;padding:12px 14px;border-radius:12px;font-weight:500;background:#fff}
+#msg.ok{background:var(--okbg);color:var(--ok)}#msg.bad{background:var(--badbg);color:var(--bad)}
+form{display:flex;gap:10px;margin-top:10px}
+input{flex:1;min-width:0;font:inherit;font-size:16px;min-height:48px;padding:8px 12px;border:1px solid #d9d0c7;border-radius:12px;background:#fff}
+ul{list-style:none;padding:0;margin:14px 0 0;font-size:15px}li{padding:8px 0;border-bottom:1px solid #e6dfd8}
+.note{font-size:13px;color:var(--mute);text-align:center;margin-top:14px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="in">
+ <img class="logo" alt="Tendance 5B" src="data:image/png;base64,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">
+ <h1>Scanner pour la caisse</h1>
+ <div class="cam off" id="cam"><video id="video" playsinline muted autoplay></video><div class="frame"></div>
+  <div class="start"><div><p id="startTxt">Ouverture de la caméra…</p><button class="main" id="startBtn" type="button">Ouvrir la caméra</button></div></div></div>
+ <div id="msg">Visez le QR code du bon : il s'affiche aussitôt sur l'écran du PC.</div>
+ <form id="man" autocomplete="off"><input id="manCode" placeholder="Ou taper le code (BC-…)" aria-label="Code du bon"><button type="submit">Envoyer</button></form>
+ <ul id="sent"></ul>
+ <p class="note" id="link"></p>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const msg=(t,k)=>{const m=$('#msg');m.textContent=t;m.className=k||''};
+// Liaison : ?api=<adresse /exec de l'appli Google>&s=<session ouverte par le PC>
+const P=new URLSearchParams(location.search);
+let API=P.get('api')||'',S=P.get('s')||'';
+try{if(API&&S){localStorage.setItem('t5b_api',API);localStorage.setItem('t5b_s',S)}else{API=localStorage.getItem('t5b_api')||'';S=localStorage.getItem('t5b_s')||''}}catch(e){}
+const apiOk=/^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec$/.test(API)&&/^[A-Za-z0-9]{12,40}$/.test(S);
+if(!apiOk)msg('Ce téléphone n\'est relié à aucune caisse. Sur le PC, cliquez sur « Scanner avec le téléphone » et scannez le QR code affiché.','bad');
+else{$('#link').textContent='Relié à la caisse. Pour changer de PC, rescannez le QR code affiché sur le PC.';if(location.search)history.replaceState(null,'',location.pathname)}
+
+const parse=t=>{t=String(t||'').trim();const i=t.toLowerCase().lastIndexOf('code=');if(i>=0)t=t.slice(i+5);const m=decodeURIComponent(t).toUpperCase().match(/^BC-?([A-Z0-9]{6})(?![A-Z0-9])/);return m?'BC-'+m[1]:null};
+let last='',lastAt=0,sending=false;
+async function send(code,force){if(!apiOk)return;if(!force&&code===last&&Date.now()-lastAt<20000)return;if(sending)return;
+ last=code;lastAt=Date.now();sending=true;msg('Envoi de '+code+'…');
+ try{const r=await fetch(API+'?action=scan&s='+encodeURIComponent(S)+'&code='+encodeURIComponent(code));const j=await r.json();
+  if(j.ok){msg(code+' envoyé au PC ✓','ok');if(navigator.vibrate)navigator.vibrate(120);$('#cam').classList.add('hit');setTimeout(()=>$('#cam').classList.remove('hit'),700);
+   const li=document.createElement('li');li.textContent=new Date().toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})+' — '+code;$('#sent').prepend(li)}
+  else{msg(j.erreur||'Erreur','bad');last=''}}
+ catch(e){msg('Pas de connexion avec la caisse. Vérifiez le réseau et réessayez.','bad');last=''}
+ sending=false}
+
+const cv=document.createElement('canvas'),cx=cv.getContext('2d',{willReadFrequently:true});
+const det=('BarcodeDetector' in window)?new BarcodeDetector({formats:['qr_code']}):null;
+let stream=null,busy=false;
+async function scanFrame(){const v=$('#video');if(!stream)return;
+ if(v.readyState>=2&&v.videoWidth&&!busy){busy=true;let txt=null;
+  try{if(det){const r=await det.detect(v);if(r.length)txt=r[0].rawValue}
+   else if(typeof jsQR==='function'){const w=Math.min(640,v.videoWidth),h=Math.round(w*v.videoHeight/v.videoWidth);cv.width=w;cv.height=h;cx.drawImage(v,0,0,w,h);const r=jsQR(cx.getImageData(0,0,w,h).data,w,h,{inversionAttempts:'dontInvert'});if(r)txt=r.data}}catch(e){}
+  busy=false;
+  if(txt){const c=parse(txt);if(c)send(c);else if(Date.now()-lastAt>3000){msg('Ce QR code n\'est pas un bon cadeau.','bad');lastAt=Date.now()}}}
+ requestAnimationFrame(scanFrame)}
+async function startCam(){
+ try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false});
+  const v=$('#video');v.srcObject=stream;await v.play();$('#cam').classList.remove('off');scanFrame()}
+ catch(e){stream=null;$('#cam').classList.add('off');
+  $('#startTxt').textContent=e&&e.name==='NotAllowedError'?'Autorisez l\'accès à la caméra, puis appuyez ci-dessous.':'Appuyez pour ouvrir la caméra.'}}
+$('#startBtn').onclick=startCam;
+document.addEventListener('visibilitychange',()=>{if(document.hidden){if(stream){stream.getTracks().forEach(t=>t.stop());stream=null;$('#cam').classList.add('off')}}else if(!stream)startCam()});
+$('#man').onsubmit=e=>{e.preventDefault();const c=parse($('#manCode').value);if(!c){msg('Code invalide.','bad');return}send(c,true);$('#manCode').value=''};
+startCam();
+}
+</script>
+</body>
+</html>
