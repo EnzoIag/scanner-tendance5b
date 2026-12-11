@@ -77,6 +77,7 @@ td{padding:10px;border-bottom:1px solid var(--line)}.r{text-align:right}tbody tr
 .or{display:flex;gap:10px;margin-top:12px}.or input{flex:1}
 /* Impression : seulement le bon */
 #printArea{display:none}
+[hidden]{display:none!important}
 .dlg{position:fixed;inset:0;background:rgba(35,31,32,.45);display:grid;place-items:center;z-index:50;padding:16px}.dlg[hidden]{display:none}
 .dlgbox{background:#fff;border-radius:16px;padding:22px;width:min(440px,100%);box-shadow:0 20px 60px rgba(0,0,0,.25)}.dlgbox h3{font-size:22px;margin-bottom:14px}
 .dlgbox select{margin-bottom:14px}.ck2{display:flex!important;gap:10px;align-items:center;color:var(--ink)!important;font-size:15px!important}.ck2 input{width:20px;height:20px;min-height:0}
@@ -172,9 +173,13 @@ td.ck,th.ck{width:44px;text-align:center}td.ck input,th.ck input{width:20px;heig
  <h3 id="pdT">Imprimer</h3>
  <label for="pMont">Montant sur le bon</label>
  <select id="pMont"><option value="none">Ne pas l'indiquer (conseillé)</option><option value="hand">Case à remplir à la main</option><option value="reste">Imprimer le montant restant</option><option value="initial">Imprimer le montant de départ</option></select>
- <label class="ck2"><input type="checkbox" id="pDos" checked> Dos avec photo (recto verso, bord long)</label>
+ <label for="pDos">Dos avec photo</label>
+ <select id="pDos"><option value="manuel">Recto verso manuel, en 2 passages (papier épais)</option><option value="auto">Recto verso automatique (papier normal)</option><option value="none">Sans dos</option></select>
  <p class="note" id="pdInfo"></p>
- <div class="vact"><button class="gold" type="button" id="pdGo">Imprimer</button><button type="button" id="pdCancel">Annuler</button></div>
+ <div class="vact" id="pdStep1"><button class="gold" type="button" id="pdGo">Imprimer</button><button type="button" id="pdCancel">Annuler</button></div>
+ <div id="pdStep2" hidden><div class="verdict v-ok" style="margin-top:0">Étape 1 terminée : les bons sont imprimés.</div>
+  <p style="margin:0 0 10px">Remettez les feuilles dans le bac manuel, <b>retournées</b> pour que le côté blanc soit imprimé, le haut des bons du même côté qu'avant. Sur l'imprimante, choisissez le type <b>Carte verso</b>, puis :</p>
+  <div class="vact"><button class="gold" type="button" id="pdBack">2. Imprimer les dos</button><button type="button" id="pdDone">Terminé</button></div></div>
 </div></div>
 <div id="printArea"></div>
 
@@ -266,19 +271,29 @@ const DOS='data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAYEBQYFBAYGBQ
 let pdList=[];
 function printBons(list){pdList=list;const n=list.length,f=Math.ceil(n/3);
  $('#pdT').textContent=n>1?'Imprimer '+n+' bons':'Imprimer le bon';
- const info=()=>{$('#pdInfo').textContent=f+(f>1?' feuilles':' feuille')+' de bons'+($('#pDos').checked?' + '+f+' pour le dos (recto verso, bord long).':'.')};info();$('#pDos').onchange=()=>{mem.set('bc_pdos',$('#pDos').checked?'1':'0');info()};
- $('#pdlg').hidden=false;$('#pdGo').focus()}
+ const info=()=>{const d=$('#pDos').value,fs=f+(f>1?' feuilles':' feuille');
+  $('#pdInfo').textContent=d==='manuel'?fs+'. Étape 1 : les bons, en type « Carte ». Étape 2 : vous remettez les feuilles et imprimez les dos.':d==='auto'?fs+' en recto verso automatique, bord long.':fs+', sans dos.';
+  $('#pdGo').textContent=d==='manuel'?'1. Imprimer les bons':'Imprimer'};
+ info();$('#pDos').onchange=()=>{mem.set('bc_pdos',$('#pDos').value);info()};
+ $('#pdStep1').hidden=false;$('#pdStep2').hidden=true;$('#pdlg').hidden=false;$('#pdGo').focus()}
 $('#pdCancel').onclick=()=>{$('#pdlg').hidden=true};
 $('#pdlg').onclick=e=>{if(e.target.id==='pdlg')$('#pdlg').hidden=true};
 document.addEventListener('keydown',e=>{if(e.key==='Escape')$('#pdlg').hidden=true});
-$('#pdGo').onclick=()=>{$('#pdlg').hidden=true;doPrint(pdList)};
-function doPrint(list){const back=$('#pDos').checked;let html='';
- for(let i=0;i<list.length;i+=3){const ch=list.slice(i,i+3);html+=`<div class="page">${ch.map(voucherHtml).join('')}</div>`;
-  if(back)html+=`<div class="page">${ch.map(()=>'<div class="back"><img src="'+DOS+'" alt=""></div>').join('')}</div>`}
+$('#pdGo').onclick=async()=>{const d=$('#pDos').value;$('#pdlg').hidden=true;
+ if(d==='manuel'){await doPrint(pdList,'front');$('#pdStep1').hidden=true;$('#pdStep2').hidden=false;$('#pdInfo').textContent='';$('#pdlg').hidden=false;$('#pdBack').focus()}
+ else doPrint(pdList,d==='auto'?'all':'front')};
+$('#pdBack').onclick=()=>{$('#pdlg').hidden=true;doPrint(pdList,'back')};
+$('#pdDone').onclick=()=>{$('#pdlg').hidden=true};
+// part : 'all' (bons + dos intercalés), 'front' (bons seuls), 'back' (dos seuls, 3 par page pour être symétrique)
+function doPrint(list,part){let html='';const backHtml='<div class="back"><img src="'+DOS+'" alt=""></div>';
+ for(let i=0;i<list.length;i+=3){const ch=list.slice(i,i+3);
+  if(part!=='back')html+=`<div class="page">${ch.map(voucherHtml).join('')}</div>`;
+  if(part==='all')html+=`<div class="page">${ch.map(()=>backHtml).join('')}</div>`;
+  if(part==='back')html+=`<div class="page">${backHtml.repeat(3)}</div>`}
  $('#printArea').innerHTML=html;
  const imgs=[...$('#printArea').querySelectorAll('img')];
- Promise.all(imgs.map(im=>im.complete?1:new Promise(r=>{im.onload=im.onerror=r}))).then(()=>setTimeout(()=>window.print(),150))}
-try{const pm=mem.get('bc_pmont');$('#pMont').value=pm==='print'?'initial':(pm||'none');$('#pDos').checked=mem.get('bc_pdos')!=='0'}catch(e){}
+ return Promise.all(imgs.map(im=>im.complete?1:new Promise(r=>{im.onload=im.onerror=r}))).then(()=>new Promise(r=>setTimeout(()=>{window.print();r()},150)))}
+try{const pm=mem.get('bc_pmont');$('#pMont').value=pm==='print'?'initial':(pm||'none');const pd=mem.get('bc_pdos');$('#pDos').value=pd==='auto'||pd==='none'?pd:'manuel'}catch(e){}
 $('#pMont').onchange=()=>mem.set('bc_pmont',$('#pMont').value);
 
 function showVoucher(b){const list=Array.isArray(b)?b:[b],n=list.length;
